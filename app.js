@@ -1,0 +1,469 @@
+const libraryView = document.querySelector("#libraryView");
+const gameView = document.querySelector("#gameView");
+const gameGrid = document.querySelector("#gameGrid");
+const gameStage = document.querySelector("#gameStage");
+const gameTitle = document.querySelector("#gameTitle");
+const searchInput = document.querySelector("#searchInput");
+const pauseButton = document.queryElement = document.querySelector("#pauseButton");
+
+let currentCleanup = null;
+let soundEnabled = true;
+
+function tone(frequency = 440, duration = 0.05) {
+  if (!soundEnabled) return;
+  try {
+    const ctx = tone.ctx || (tone.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = frequency;
+    gain.gain.setValueAtTime(0.035, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch (_) {}
+}
+
+document.querySelector("#soundButton").addEventListener("click", (event) => {
+  soundEnabled = !soundEnabled;
+  event.currentTarget.classList.toggle("muted", !soundEnabled);
+  event.currentTarget.setAttribute("aria-label", soundEnabled ? "Mute sound" : "Enable sound");
+});
+
+document.querySelector("#homeButton").addEventListener("click", showLibrary);
+document.querySelector("#backButton").addEventListener("click", showLibrary);
+
+function showLibrary() {
+  if (currentCleanup) currentCleanup();
+  currentCleanup = null;
+  gameView.hidden = true;
+  libraryView.hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.querySelectorAll(".game-card").forEach((card) => {
+  card.addEventListener("click", () => openGame(card.dataset.game, card.dataset.name, card.dataset.url));
+});
+
+document.querySelectorAll(".filter").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelector(".filter.active").classList.remove("active");
+    button.classList.add("active");
+    applyFilters();
+  });
+});
+
+searchInput.addEventListener("input", applyFilters);
+
+function applyFilters() {
+  const category = document.querySelector(".filter.active").dataset.filter;
+  const query = searchInput.value.trim().toLowerCase();
+  document.queryAll = null;
+  document.querySelectorAll(".game-card").forEach((card) => {
+    const categoryMatch = category === "all" || card.dataset.category.split(" ").includes(category);
+    const searchMatch = !query || card.dataset.name.toLowerCase().includes(query);
+    card.classList.toggle("hidden", !(categoryMatch && searchMatch));
+  });
+}
+
+function openGame(game, name, url) {
+  if (currentCleanup) currentCleanup();
+  libraryView.hidden = true;
+  gameView.hidden = false;
+  gameTitle.textContent = name;
+  gameStage.innerHTML = "";
+  pauseButton.textContent = "Ⅱ";
+
+  if (game === "snake") currentCleanup = startSnake();
+  if (game === "memory") currentCleanup = startMemory();
+  if (game === "2048") currentCleanup = start2048();
+  if (game === "breakout") currentCleanup = startBreakout();
+  if (game === "external") currentCleanup = startExternalGame(name, url);
+  window.scrollTo({ top: 0 });
+}
+
+function startExternalGame(name, url) {
+  gameStage.innerHTML = `
+    <div class="snake-shell">
+      <iframe
+        class="external-game-frame"
+        src="${url}"
+        title="${name}"
+        allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
+        allowfullscreen
+        referrerpolicy="no-referrer-when-downgrade"
+      ></iframe>
+      <div class="external-game-fallback">Game not loading? <a href="${url}" target="_blank" rel="noopener noreferrer">Open it in a new tab</a>.</div>
+    </div>
+  `;
+  pauseButton.textContent = "Ⅱ";
+  pauseButton.onclick = null;
+  return () => { pauseButton.onclick = null; };
+}
+
+function startSnake() {
+  gameStage.innerHTML = `<div class="snake-shell"><div class="game-score"><span>Score <strong id="snakeScore">0</strong></span><span>Best <strong id="snakeBest">0</strong></span></div><canvas id="snakeCanvas" width="520" height="520"></canvas><button class="game-button" id="snakeStart">Start game</button></div>`;
+  const canvas = document.querySelector("#snakeCanvas");
+  const ctx = canvas.getContext("2d");
+  const size = 20;
+  let snake, food, direction, nextDirection, score, timer, paused = false, running = false;
+  const bestKey = "playbyte-snake-best";
+
+  function reset() {
+    snake = [{x:10,y:10},{x:9,y:10},{x:8,y:10}];
+    direction = {x:1,y:0};
+    nextDirection = {x:1,y:0};
+    score = 0;
+    placeFood();
+    updateScore();
+  }
+
+  function placeFood() {
+    do {
+      food = {x: Math.floor(Math.random()*size), y: Math.floor(Math.random()*size)};
+    } while (snake.some((part) => part.x === food.x && part.y === food.y));
+  }
+
+  function updateScore() {
+    document.querySelector("#snakeScore").textContent = score;
+    document.querySelector("#snakeBest").textContent = Math.max(score, Number(localStorage.getItem(bestKey) || 0));
+  }
+
+  function draw() {
+    ctx.fillStyle = "#090c12";
+    ctx.fillRect(0, 0, 520, 520);
+    ctx.strokeStyle = "rgba(255,255,255,.025)";
+    ctx.lineWidth = 1;
+    for (let i=0;i<=size;i++) {
+      ctx.beginPath(); ctx.moveTo(i*26,0); ctx.lineTo(i*26,520); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,i*26); ctx.lineTo(520,i*26); ctx.stroke();
+    }
+    ctx.fillStyle = "#ff5d9e";
+    ctx.shadowBlur = 14; ctx.shadowColor = "#ff5d9e";
+    ctx.beginPath(); ctx.arc(food.x*26+13, food.y*26+13, 7, 0, Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 12; ctx.shadowColor = "#8ee85f";
+    snake.forEach((part, index) => {
+      ctx.fillStyle = index === 0 ? "#b6ef86" : "#8ee85f";
+      ctx.beginPath(); ctx.roundRect(part.x*26+3, part.y*26+3, 20,20,5); ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+  }
+
+  function step() {
+    if (paused || !running) return;
+    direction = nextDirection;
+    const head = {x: snake[0].x + direction.x, y: snake[0].y + direction.y};
+    if (head.x < 0 || head.y < 0 || head.x >= size || head.y >= size || snake.some((part) => part.x === head.x && part.y === head.y)) {
+      endGame();
+      return;
+    }
+    snake.unshift(head);
+    if (head.x === food.x && head.y === food.y) {
+      score += 10;
+      tone(620);
+      placeFood();
+      updateScore();
+    } else {
+      snake.pop();
+    }
+    draw();
+  }
+
+  function endGame() {
+    running = false;
+    clearInterval(timer);
+    const best = Math.max(score, Number(localStorage.getItem(bestKey) || 0));
+    localStorage.setItem(bestKey, best);
+    document.querySelector("#snakeScore").textContent = score;
+    document.querySelector("#snakeBest").textContent = best;
+    document.querySelector("#snakeStart").textContent = "Play again";
+  }
+
+  function start() {
+    reset();
+    running = true;
+    paused = false;
+    draw();
+    clearInterval(timer);
+    timer = setInterval(step, 110);
+    document.querySelector("#snakeStart").textContent = "Restart";
+  }
+
+  document.querySelector("#snakeStart").addEventListener("click", start);
+  reset(); draw();
+
+  const keyHandler = (event) => {
+    const map = {ArrowUp:{x:0,y:-1},w:{x:0,y:-1},ArrowDown:{x:0,y:1},s:{x:0,y:1},ArrowLeft:{x:-1,y:0},a:{x:-1,y:0},ArrowRight:{x:1,y:0},d:{x:1,y:0}};
+    const next = map[event.key];
+    if (next && !(next.x === -direction.x && next.y === -direction.y)) {
+      event.preventDefault();
+      nextDirection = next;
+    }
+  };
+  window.addEventListener("keydown", keyHandler);
+
+  let touchStart = null;
+  canvas.addEventListener("touchstart", (e) => { touchStart = e.touches[0]; }, {passive:true});
+  canvas.addEventListener("touchend", (e) => {
+    if (!touchStart) return;
+    const dx = e.changedTouches[0].clientX-touchStart.clientX;
+    const dy = e.changedTouches[0].clientY-touchStart.clientY;
+    if (Math.max(Math.abs(dx),Math.abs(dy)) < 20) return;
+    const next = Math.abs(dx)>Math.abs(dy) ? (dx>0?{x:1,y:0}:{x:-1,y:0}) : (dy>0?{x:0,y:1}:{x:0,y:-1});
+    if (!(next.x === -direction.x && next.y === -direction.y)) nextDirection = next;
+  }, {passive:true});
+
+  pauseButton.onclick = () => { if (running) { paused = !paused; pauseButton.textContent = paused ? "▶" : "Ⅱ"; } };
+
+  return () => {
+    clearInterval(timer);
+    window.removeEventListener("keydown", keyHandler);
+    pauseButton.onclick = null;
+  };
+}
+
+function startMemory() {
+  gameStage.innerHTML = `<div class="snake-shell"><div class="game-score"><span>Moves <strong id="memoryMoves">0</strong></span><span>Pairs <strong id="memoryPairs">0 / 8</strong></span></div><div class="memory-board" id="memoryBoard"></div><button class="game-button" id="memoryRestart">Shuffle</button></div>`;
+  const symbols = ["◆","●","▲","■","★","✦","☀","♥"];
+  let cards = [];
+  let open = [];
+  let moves = 0;
+  let pairs = 0;
+  let locked = false;
+
+  function shuffle(items) {
+    return [...items].sort(() => Math.random() - 0.5);
+  }
+
+  function render() {
+    const board = document.querySelector("#memoryBoard");
+    board.innerHTML = "";
+    cards.forEach((symbol, index) => {
+      const button = document.createElement("button");
+      button.className = "memory-card";
+      button.dataset.index = index;
+      button.setAttribute("aria-label", "Hidden card");
+      button.addEventListener("click", () => flip(button, index, symbol));
+      board.appendChild(button);
+    });
+  }
+
+  function reset() {
+    cards = shuffle([...symbols, ...symbols]);
+    open = [];
+    moves = 0;
+    pairs = 0;
+    locked = false;
+    document.querySelector("#memoryMoves").textContent = "0";
+    document.querySelector("#memoryPairs").textContent = "0 / 8";
+    render();
+  }
+
+  function flip(button, index, symbol) {
+    if (locked || open.some((item) => item.index === index) || button.classList.contains("matched")) return;
+    tone(420);
+    button.classList.add("revealed");
+    button.textContent = symbol;
+    open.push({button,index,symbol});
+    if (open.length === 2) {
+      moves++;
+      document.querySelector("#memoryMoves").textContent = moves;
+      locked = true;
+      if (open[0].symbol === open[1].symbol) {
+        setTimeout(() => {
+          open.forEach((item) => { item.button.classList.add("matched"); item.button.setAttribute("aria-label", "Matched card"); });
+          pairs++;
+          document.querySelector("#memoryPairs").textContent = `${pairs} / 8`;
+          open = [];
+          locked = false;
+          tone(760);
+          if (pairs === 8) {
+            gameStage.querySelector(".snake-shell").insertAdjacentHTML("beforeend", `<div class="game-summary"><h3>All pairs matched!</h3><p>Completed in ${moves} moves.</p></div>`);
+          }
+        }, 260);
+      } else {
+        setTimeout(() => {
+          open.forEach((item) => { item.button.classList.remove("revealed"); item.button.textContent = ""; });
+          open = [];
+          locked = false;
+        }, 700);
+      }
+    }
+  }
+
+  document.querySelector("#memoryRestart").addEventListener("click", reset);
+  reset();
+  pauseButton.onclick = null;
+  return () => { pauseButton.onclick = null; };
+}
+
+function start2048() {
+  gameStage.innerHTML = `<div class="snake-shell"><div class="game-score"><span>Score <strong id="twentyScore">0</strong></span><span>Best <strong id="twentyBest">0</strong></span></div><div class="twenty-grid" id="twentyGrid"></div><button class="game-button" id="twentyRestart">New game</button></div>`;
+  let grid = Array(16).fill(0);
+  let score = 0;
+  const bestKey = "playbyte-grid-best";
+
+  function addTile() {
+    const empty = grid.map((value,index) => value === 0 ? index : -1).filter((index) => index >= 0);
+    if (!empty.length) return;
+    grid[empty[Math.floor(Math.random()*empty.length)]] = Math.random() < 0.9 ? 2 : 4;
+  }
+
+  function reset() {
+    grid = Array(16).fill(0);
+    score = 0;
+    addTile();
+    addTile();
+    render();
+  }
+
+  function render() {
+    document.querySelector("#twentyGrid").innerHTML = grid.map((value) =>
+      `<div class="tile" data-value="${value || 0}">${value || ""}</div>`
+    ).join("");
+    document.querySelector("#twentyScore").textContent = score;
+    document.querySelector("#twentyBest").textContent = Math.max(score, Number(localStorage.getItem(bestKey)||0));
+  }
+
+  function mergeRow(row) {
+    const values = row.filter(Boolean);
+    for (let i=0;i<values.length-1;i++) {
+      if (values[i] === values[i+1]) {
+        values[i] *= 2;
+        score += values[i];
+        values.splice(i+1,1);
+      }
+    }
+    while (values.length < 4) values.push(0);
+    return values;
+  }
+
+  function move(direction) {
+    const old = grid.join(",");
+    const next = Array(16).fill(0);
+    for (let line=0; line<4; line++) {
+      let row = [];
+      if (direction==="left" || direction==="right") {
+        row = grid.slice(line*4,line*4+4);
+        if (direction==="right") row.reverse();
+        row = mergeRow(row);
+        if (direction==="right") row.reverse();
+        row.forEach((value,column) => next[line*4+column]=value);
+      } else {
+        for (let rowIndex=0;rowIndex<4;rowIndex++) row.push(grid[rowIndex*4+line]);
+        if (direction==="down") row.reverse();
+        row = mergeRow(row);
+        if (direction==="down") row.reverse();
+        row.forEach((value,rowIndex) => next[rowIndex*4+line]=value);
+      }
+    }
+    grid = next;
+    if (old !== grid.join(",")) {
+      tone(500);
+      addTile();
+      render();
+      localStorage.setItem(bestKey, Math.max(score, Number(localStorage.getItem(bestKey)||0)));
+    }
+  }
+
+  const keyHandler = (event) => {
+    const map = {ArrowLeft:"left",a:"left",ArrowRight:"right",d:"right",ArrowUp:"up",w:"up",ArrowDown:"down",s:"down"};
+    if (map[event.key]) { event.preventDefault(); move(map[event.key]); }
+  };
+  window.addEventListener("keydown", keyHandler);
+
+  let touchStart = null;
+  const board = document.querySelector("#twentyGrid");
+  board.addEventListener("touchstart",(event)=>{touchStart=event.touches[0];},{passive:true});
+  board.addEventListener("touchend",(event)=>{
+    if (!touchStart) return;
+    const dx=event.changedTouches[0].clientX-touchStart.clientX;
+    const dy=event.changedTouches[0].clientY-touchStart.clientY;
+    if (Math.max(Math.abs(dx),Math.abs(dy))<20) return;
+    move(Math.abs(dx)>Math.abs(dy)?(dx>0?"right":"left"):(dy>0?"down":"up"));
+  },{passive:true});
+
+  document.querySelector("#twentyRestart").addEventListener("click", reset);
+  reset();
+  pauseButton.onclick = null;
+  return () => { window.removeEventListener("keydown", keyHandler); pauseButton.onclick = null; };
+}
+
+function startBreakout() {
+  gameStage.innerHTML = `<div class="breakout-shell"><div class="game-score" style="justify-content:center;margin-bottom:12px"><span>Score <strong id="breakoutScore">0</strong></span></div><canvas id="breakoutCanvas" width="720" height="510"></canvas><button class="game-button" id="breakoutStart" style="display:block;margin:12px auto 0">Start game</button></div>`;
+  const canvas = document.querySelector("#breakoutCanvas");
+  const ctx = canvas.getContext("2d");
+  let paddle, ball, bricks, score, running=false, paused=false, animation;
+  const colors = ["#35d7f2","#8b5cf6","#ff5d9e","#f5ca68"];
+
+  function reset() {
+    paddle = {x:310,y:480,w:100,h:12};
+    ball = {x:360,y:450,vx:4,vy:-5,r:7};
+    bricks = [];
+    score = 0;
+    for (let row=0;row<5;row++) for (let col=0;col<9;col++) bricks.push({x:42+col*72,y:50+row*34,w:64,h:22,alive:true,color:colors[row%colors.length]});
+    document.querySelector("#breakoutScore").textContent = "0";
+  }
+
+  function draw() {
+    ctx.fillStyle="#090c12"; ctx.fillRect(0,0,720,510);
+    bricks.forEach((brick)=>{
+      if (!brick.alive) return;
+      ctx.fillStyle=brick.color; ctx.shadowBlur=10; ctx.shadowColor=brick.color;
+      ctx.beginPath(); ctx.roundRect(brick.x,brick.y,brick.w,brick.h,5); ctx.fill();
+    });
+    ctx.shadowBlur=14; ctx.shadowColor="#ffffff"; ctx.fillStyle="#ffffff";
+    ctx.beginPath(); ctx.roundRect(paddle.x,paddle.y,paddle.w,paddle.h,6); ctx.fill();
+    ctx.fillStyle="#f5ca68"; ctx.beginPath(); ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2); ctx.fill();
+    ctx.shadowBlur=0;
+  }
+
+  function frame() {
+    if (!running || paused) { draw(); animation=requestAnimationFrame(frame); return; }
+    ball.x+=ball.vx; ball.y+=ball.vy;
+    if (ball.x-ball.r<0 || ball.x+ball.r>720) ball.vx*=-1;
+    if (ball.y-ball.r<0) ball.vy*=-1;
+    if (ball.y>510) { running=false; document.querySelector("#breakoutStart").textContent="Play again"; tone(120,.12); }
+    if (ball.y+ball.r>=paddle.y && ball.y-ball.r<=paddle.y+paddle.h && ball.x>=paddle.x && ball.x<=paddle.x+paddle.w) {
+      ball.vy=-Math.abs(ball.vy);
+      const hit=(ball.x-(paddle.x+paddle.w/2))/(paddle.w/2);
+      ball.vx=hit*5;
+      tone(420);
+    }
+    bricks.forEach((brick)=>{
+      if (!brick.alive) return;
+      if (ball.x>brick.x && ball.x<brick.x+brick.w && ball.y>brick.y && ball.y<brick.y+brick.h) {
+        brick.alive=false; ball.vy*=-1; score+=10;
+        document.querySelector("#breakoutScore").textContent=score; tone(650);
+      }
+    });
+    if (bricks.every((brick)=>!brick.alive)) {
+      running=false; document.querySelector("#breakoutStart").textContent="You win!";
+    }
+    draw();
+    if (running) animation=requestAnimationFrame(frame);
+  }
+
+  function start() {
+    reset(); running=true; paused=false; draw();
+    cancelAnimationFrame(animation);
+    frame();
+    document.querySelector("#breakoutStart").textContent="Restart";
+  }
+
+  const movePaddle=(clientX)=>{
+    const rect=canvas.getBoundingClientRect();
+    paddle.x=Math.max(0,Math.min(720-paddle.w,(clientX-rect.left)/rect.width*720-paddle.w/2));
+  };
+  canvas.addEventListener("mousemove",(event)=>movePaddle(event.clientX));
+  canvas.addEventListener("touchmove",(event)=>{movePaddle(event.touches[0].clientX);},{passive:true});
+  document.querySelector("#breakoutStart").addEventListener("click",start);
+  pauseButton.onclick=()=>{if(running){paused=!paused;pauseButton.textContent=paused?"▶":"Ⅱ";}};
+  reset(); draw();
+
+  return ()=>{
+    running=false;
+    cancelAnimationFrame(animation);
+    pauseButton.onclick=null;
+  };
+}

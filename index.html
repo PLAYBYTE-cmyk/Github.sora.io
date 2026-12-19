@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Playbyte</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2311141d'/%3E%3Cpath d='M32 10l22 22-22 22-22-22z' fill='%238b5cf6'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%2335d7f2'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <button class="brand" id="homeButton" aria-label="Go to game library">
+        <span class="brand-mark" aria-hidden="true"><span></span></span>
+        <span>PLAYBYTE</span>
+      </button>
+      <div class="search-wrap">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 21l-4.35-4.35m1.35-5.15a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+        <input id="searchInput" type="search" placeholder="Search games" autocomplete="off" />
+      </div>
+      <button class="icon-button" id="soundButton" aria-label="Toggle sound">
+        <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zm4.5 3.5a5 5 0 010 7M18 6a8 8 0 010 12"/></svg>
+        <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5zm5 4l5 6m0-6l-5 6"/></svg>
+      </button>
+    </header>
+
+    <main>
+      <section class="library" id="libraryView">
+        <div class="hero">
+          <div>
+            <p class="eyebrow">WELCOME BACK</p>
+            <h1>Ready to play?</h1>
+          </div>
+          <div class="streak"><span>🔥</span><strong id="streakCount">3</strong><small>day streak</small></div>
+        </div>
+
+        <div class="filters" id="filters" aria-label="Game categories">
+          <button class="filter active" data-filter="all">All games</button>
+          <button class="filter" data-filter="arcade">Arcade</button>
+          <button class="filter" data-filter="puzzle">Puzzle</button>
+          <button class="filter" data-filter="strategy">Strategy</button>
+          <button class="filter" data-filter="2-player">2 Player</button>
+        </div>
+
+        <div class="game-grid" id="gameGrid">
+          <button class="game-card" data-game="external" data-url="https://truffled.lol/games/vicecity/index.html" data-category="arcade" data-name="Vice City">
+            <span class="card-art vicecity-art" aria-hidden="true"><i></i><b></b></span>
+            <span class="card-copy"><strong>Vice City</strong><small>Action · Open world</small></span>
+            <span class="play-badge">PLAY</span>
+          </button>
+          <button class="game-card" data-game="external" data-url="https://basketbros.io/" data-category="2-player arcade" data-name="Basket Bros">
+            <span class="card-art basketball-art" aria-hidden="true"><i></i><b></b><em></em></span>
+            <span class="card-copy"><strong>Basket Bros</strong><small>2 Player · Sports</small></span>
+            <span class="play-badge">PLAY</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="game-view" id="gameView" hidden>
+        <div class="game-toolbar">
+          <button class="back-button" id="backButton"><span aria-hidden="true">←</span> Library</button>
+          <h2 id="gameTitle">Game</h2>
+          <button class="icon-button" id="pauseButton" aria-label="Pause or resume">Ⅱ</button>
+        </div>
+        <div class="game-stage" id="gameStage"></div>
+      </section>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
