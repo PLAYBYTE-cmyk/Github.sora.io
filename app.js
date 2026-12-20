@@ -93,7 +93,7 @@ function startExternalGame(name, url) {
         allowfullscreen
         referrerpolicy="no-referrer-when-downgrade"
       ></iframe>
-      <div class="external-game-fallback">Game not loading? <a href="${url}" target="_blank" rel="noopener noreferrer">Open it in a new tab</a>.</div>
+      <div class="external-game-fallback">If the game doesn't load, its website may block embedding. <a href="${url}" target="_blank" rel="noopener noreferrer">Open the original game page</a>.</div>
     </div>
   `;
   pauseButton.textContent = "Ⅱ";
