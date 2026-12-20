@@ -41,7 +41,7 @@ function showLibrary() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-document.querySelectorAll(".game-card").forEach((card) => {
+document.querySelectorAll("button.game-card").forEach((card) => {
   card.addEventListener("click", () => openGame(card.dataset.game, card.dataset.name, card.dataset.url));
 });
 
