@@ -102,7 +102,6 @@ function openGame(game, name, url) {
   if (game === "2048") currentCleanup = start2048();
   if (game === "breakout") currentCleanup = startBreakout();
   if (game === "external") currentCleanup = startExternalGame(name, url);
-  if (game === "chess") currentCleanup = startChess();
   window.scrollTo({ top: 0 });
 }
 
