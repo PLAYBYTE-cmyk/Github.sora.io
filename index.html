@@ -65,7 +65,13 @@
         <div class="game-toolbar">
           <button class="back-button" id="backButton"><span aria-hidden="true">←</span> Library</button>
           <h2 id="gameTitle">Game</h2>
-          <button class="icon-button" id="pauseButton" aria-label="Pause or resume">Ⅱ</button>
+          <div class="game-actions">
+            <span class="fullscreen-message" id="fullscreenMessage" role="status" aria-live="polite"></span>
+            <button class="icon-button" id="fullscreenButton" aria-label="Enter full screen" title="Enter full screen">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 00-2 2v3m13-5h3a2 2 0 012 2v3M3 16v3a2 2 0 002 2h3m13-5v3a2 2 0 01-2 2h-3"/></svg>
+            </button>
+            <button class="icon-button" id="pauseButton" aria-label="Pause or resume">Ⅱ</button>
+          </div>
         </div>
         <div class="game-stage" id="gameStage"></div>
       </section>

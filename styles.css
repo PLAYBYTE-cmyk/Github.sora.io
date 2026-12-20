@@ -273,7 +273,8 @@ main { max-width: 1180px; margin: 0 auto; padding: 44px 32px 64px; }
 .game-toolbar h2 { margin: 0; font-size: 20px; }
 .back-button { border: 0; background: none; color: var(--muted); cursor: pointer; justify-self: start; padding: 10px 0; }
 .back-button span { margin-right: 8px; }
-.game-toolbar .icon-button { justify-self: end; }
+.game-actions { display: flex; align-items: center; justify-self: end; gap: 8px; }
+.fullscreen-message { color: #ffb3b3; font-size: 11px; }
 .game-stage {
   min-height: 590px;
   display: grid;
@@ -283,6 +284,27 @@ main { max-width: 1180px; margin: 0 auto; padding: 44px 32px 64px; }
   background: #0e1118;
   overflow: hidden;
 }
+.game-view:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  background: var(--bg);
+}
+.game-view:fullscreen .game-toolbar { flex: 0 0 58px; }
+.game-view:fullscreen .game-stage {
+  flex: 1;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+}
+.game-view:fullscreen .external-game-frame { width: 92vw; height: 82vh; max-height: none; }
+.game-view:fullscreen .external-game-fallback { display: none; }
+.game-view:fullscreen .snake-shell canvas { width: min(72vh, 78vw); height: min(72vh, 78vw); }
+.game-view:fullscreen .breakout-shell canvas { width: min(92vw, 130vh); height: auto; max-height: 72vh; }
+.game-view:fullscreen .chess-board { width: min(72vh, 78vw); }
 
 .chess-shell { display: grid; justify-items: center; gap: 14px; padding: 18px; }
 .chess-status { min-height: 24px; color: var(--muted); font-size: 14px; text-align: center; }

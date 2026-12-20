@@ -4,10 +4,33 @@ const gameGrid = document.querySelector("#gameGrid");
 const gameStage = document.querySelector("#gameStage");
 const gameTitle = document.querySelector("#gameTitle");
 const searchInput = document.querySelector("#searchInput");
-const pauseButton = document.queryElement = document.querySelector("#pauseButton");
+const pauseButton = document.querySelector("#pauseButton");
+const fullscreenButton = document.querySelector("#fullscreenButton");
+const fullscreenMessage = document.querySelector("#fullscreenMessage");
 
 let currentCleanup = null;
 let soundEnabled = true;
+
+document.addEventListener("fullscreenchange", () => {
+  const isFullscreen = document.fullscreenElement === gameView;
+  fullscreenButton.setAttribute("aria-label", isFullscreen ? "Exit full screen" : "Enter full screen");
+  fullscreenButton.title = isFullscreen ? "Exit full screen" : "Enter full screen";
+});
+
+fullscreenButton.addEventListener("click", async () => {
+  fullscreenMessage.textContent = "";
+  if (!document.fullscreenElement && typeof gameView.requestFullscreen !== "function") {
+    fullscreenMessage.textContent = "Full screen isn't supported by this browser.";
+    return;
+  }
+  try {
+    if (document.fullscreenElement === gameView) await document.exitFullscreen();
+    else await gameView.requestFullscreen();
+  } catch (error) {
+    console.error("Could not change full-screen mode:", error);
+    fullscreenMessage.textContent = "Full screen couldn't be started.";
+  }
+});
 
 function tone(frequency = 440, duration = 0.05) {
   if (!soundEnabled) return;
